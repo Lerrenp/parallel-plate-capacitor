@@ -1,21 +1,15 @@
-name: Deploy to GitHub Pages
+name: Physics Tests (manual)
 
+# 页面由 GitHub Pages 的 "Deploy from a branch" 直接发布（main 根目录），
+# 因此这里不再自动部署，只保留一个可手动触发的测试守卫。
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,26 +19,5 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Run physics tests
+      - name: Run physics unit tests
         run: node tests/physics.test.js
-
-      - name: Prepare site
-        run: |
-          mkdir -p _site
-          cp -r index.html css js .nojekyll _site/
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4

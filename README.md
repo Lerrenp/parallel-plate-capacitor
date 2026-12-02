@@ -86,57 +86,29 @@ E 两种算法自洽、能量密度自洽、解析导数与数值导数一致、
 `e2e.js` 覆盖：静态资源可达、页面元素完整、脚本加载顺序、无外部依赖（可离线）、
 关键文案与公式存在、物理内核数值交叉校验、传感器闭环、文件体积。
 
+## 在线地址
+
+已部署于 GitHub Pages：
+
+**https://lerrenp.github.io/parallel-plate-capacitor/**
+
+页面会自动把当前网址填进"作业作答 (1)"的"网址"一栏。
+
 ## 部署到 GitHub Pages
 
-### 方式一：直接上传（最简单）
+本仓库当前使用 **Deploy from a branch** 方式发布：`main` 分支根目录即站点根目录。
 
-1. 新建一个 GitHub 仓库。
+如果要复刻到自己的账号：
+
+1. Fork 或新建一个 GitHub 仓库。
 2. 把本目录下**所有文件**（含 `.nojekyll`）推送到仓库根目录。
 3. 仓库 → Settings → Pages → Source 选 `Deploy from a branch`
    → Branch 选 `main`，目录选 `/ (root)` → Save。
 4. 等 1–2 分钟，访问 `https://<用户名>.github.io/<仓库名>/`。
 
-页面会自动把当前网址填进"作业作答 (1)"的"网址"一栏。
-
-### 方式二：GitHub Actions
-
-仓库中添加 `.github/workflows/pages.yml`：
-
-```yaml
-name: Deploy to GitHub Pages
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
-jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run physics tests
-        run: node tests/physics.test.js
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - id: deployment
-        uses: actions/deploy-pages@v4
-```
-
-然后在 Settings → Pages → Source 选 `GitHub Actions`。
+> 仓库里的 `.github/workflows/pages.yml` 只做手动触发时的物理测试，
+> 不参与发布——避免和 branch 模式冲突。若你更想用 Actions 发布，
+> 请把 Pages 的 Source 改为 `GitHub Actions`，并把该 workflow 恢复成部署流水线。
 
 ## 实现说明
 

@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>平行板电容器 · 数字孪生实验平台</title>
+<meta name="description" content="可调参数、可交互的平行板电容器数字孪生平台：实时电场可视化、C–d 曲线、电容式位移传感反演，附作业作答。">
+<link rel="stylesheet" href="css/style.css?v=20261202">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wrap hero-inner">
+    <p class="eyebrow">大学物理 · 静电场 · 数字孪生实验</p>
+    <h1>平行板电容器<span class="titlenote">数字孪生平台</span></h1>
+    <p class="lede">
+      两块面积为 <em>S</em> 的极板相距 <em>d</em>，带等量异号电荷 ±<em>Q</em>。
+      拖动下方任意参数，电场、电荷、电容与储能都会实时重算——
+      这就是一个"可调、可交互"的电容器。
+    </p>
+    <div class="hero-stats">
+      <div class="hstat"><span class="k">核心公式</span><span class="v mono"><i>C</i> = ε<sub>0</sub>ε<sub>r</sub><i>S</i>/<i>d</i></span></div>
+      <div class="hstat"><span class="k">实时读数</span><span class="v mono" id="heroC">—</span></div>
+      <div class="hstat"><span class="k">适用场景</span><span class="v">手术机器人位移传感</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ───────────────────────── 原题 ───────────────────────── -->
+<section class="wrap">
+  <details class="card question" id="questionCard">
+    <summary>
+      <span class="badge">作业原题</span>
+      <span class="qsum">设两极板带等量异号电荷 ±Q，电荷面密度 ±σ = ±Q/S，求无限大平行板间场强；并用 AI 生成平行板电容器数字孪生平台。</span>
+      <span class="chev" aria-hidden="true"></span>
+    </summary>
+    <div class="qbody">
+      <div class="qblock">
+        <h3>题面</h3>
+        <p>设两板分别带等量异号电荷 <em>+Q</em> 和 <em>−Q</em>，于是两极板上的电荷面密度分别为
+          <span class="mono">±σ = ±Q/S</span>，两个带等量异号电荷的无限大平行平面之间的电场强度的大小。</p>
+        <p class="qprompt">(1) 使用 AI 生成可平行板电容器数字孪生平台，要求：<strong>参数可调，可交互，功能性强</strong>。
+          <span class="ans-inline">答：网址见页面顶部"部署地址"，交互视频随作业提交。</span></p>
+        <p class="qprompt">(2) 请结合孪生平台回答：改变板间距离 <em>d</em>，电容值如何变化？</p>
+        <p class="qprompt">(3) 代码中的核心物理公式是什么？</p>
+        <div class="derive">
+          <p class="derive-title">推导（两无限大均匀带电平面场强叠加）</p>
+          <div class="derive-body">
+            <p>单块无限大均匀带电平面两侧场强 <span class="mono">E<sub>1</sub> = σ/(2ε₀ε_r)</span>，方向背离正电荷、指向负电荷。</p>
+            <p>两板之间两场<strong>同向叠加</strong>：</p>
+            <p class="eq">E = σ/(2ε₀ε_r) + σ/(2ε₀ε_r) = σ/(ε₀ε_r) = Q/(ε₀ε_r S)</p>
+            <p>两板外侧两场<strong>反向抵消</strong>：<span class="mono">E<sub>外</sub> = 0</span>。</p>
+            <p>再由 <span class="mono">U = Ed</span> 得 <span class="mono">C = Q/U = ε₀ε_rS/d</span>。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<!-- ───────────────────────── 实验台 ───────────────────────── -->
+<section class="wrap" id="lab">
+  <div class="section-head">
+    <h2><span class="num">01</span>数字孪生实验台</h2>
+    <p>所有滑杆与下拉框都是真实输入；右侧剖面图、下方读数全部由同一套公式驱动。</p>
+  </div>
+
+  <div class="lab-grid">
+    <!-- 控制台 -->
+    <div class="card panel-controls">
+      <div class="card-head">
+        <h3>参数控制台</h3>
+        <button class="btn ghost sm" id="btnReset" type="button" title="恢复默认参数">↺ 复位</button>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <label for="inS">极板正对面积 <i>S</i></label>
+          <output class="mono" id="outS">25.0 cm²</output>
+        </div>
+        <input type="range" id="inS" min="1" max="50" step="0.5" value="25" aria-describedby="hintS">
+        <div class="overlap-bar" id="overlapBar" aria-hidden="true">
+          <span class="ov-fill"></span>
+        </div>
+        <p class="hint" id="hintS">C 与 S 成正比。拖动时下极板横向错动，<strong>只有交叠部分</strong>才构成正对面积 <span class="mono" id="overlapPct">50%</span>。</p>
+      </div>
+
+      <div class="ctrl-group accent">
+        <div class="ctrl-label">
+          <label for="inD">板间距离 <i>d</i> <span class="tag">重点</span></label>
+          <output class="mono" id="outD">1.000 mm</output>
+        </div>
+        <input type="range" id="inD" min="0.02" max="5" step="0.01" value="1" aria-describedby="hintD">
+        <div class="scale-marks"><span>0.02 mm</span><span>5 mm</span></div>
+        <p class="hint" id="hintD">C 与 d 成反比：距离加倍，电容降到一半。</p>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <label for="inEr">介质 <span class="muted">(ε<sub>r</sub>)</span></label>
+          <output class="mono" id="outEr">1.0</output>
+        </div>
+        <select id="inEr" aria-label="选择介质材料"></select>
+        <div class="er-bar" id="erBar" aria-hidden="true"><span></span></div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label"><span class="lbl-static">工作模式</span></div>
+        <div class="segmented" role="radiogroup" aria-label="工作模式">
+          <button type="button" role="radio" aria-checked="true" class="active" data-mode="U">
+            恒压 · 接电源
+          </button>
+          <button type="button" role="radio" aria-checked="false" data-mode="Q">
+            恒荷 · 已断开
+          </button>
+        </div>
+      </div>
+
+      <div class="ctrl-group" id="groupU">
+        <div class="ctrl-label">
+          <label for="inU">电源电压 <i>U</i></label>
+          <output class="mono" id="outU">12.0 V</output>
+        </div>
+        <input type="range" id="inU" min="1" max="32" step="0.01" value="14.18" aria-describedby="hintU">
+        <div class="scale-marks"><span>0.5 V</span><span>1000 V</span></div>
+        <p class="hint" id="hintU">恒压模式下改变 d：Q 会跟着变，U 不变。</p>
+      </div>
+
+      <div class="ctrl-group" id="groupQ" hidden>
+        <div class="ctrl-label">
+          <label for="inQ">极板电荷 <i>Q</i></label>
+          <output class="mono" id="outQ">1.000 nC</output>
+        </div>
+        <input type="range" id="inQ" min="1" max="32" step="0.01" value="13.5">
+        <div class="scale-marks"><span>0.02 nC</span><span>500 nC</span></div>
+        <p class="hint">恒荷模式下改变 d：Q 被"锁住"，U 会跟着变。</p>
+      </div>
+
+      <div class="preset-row">
+        <span class="preset-label">情景预设</span>
+        <button class="chip" type="button" data-preset="default">课堂演示</button>
+        <button class="chip" type="button" data-preset="sensor">位移传感</button>
+        <button class="chip" type="button" data-preset="ceramic">高介电陶瓷</button>
+        <button class="chip" type="button" data-preset="vacuum">真空微间隙</button>
+        <button class="chip" type="button" data-preset="breakdown">击穿演示</button>
+      </div>
+    </div>
+
+    <!-- 可视 + 读数 -->
+    <div class="card panel-visual">
+      <div class="card-head">
+        <h3>电场剖面 · 实时</h3>
+        <div class="legend">
+          <span class="lg"><i class="sw sw-pos"></i>+Q</span>
+          <span class="lg"><i class="sw sw-neg"></i>−Q</span>
+          <span class="lg"><i class="sw sw-field"></i>E 线</span>
+        </div>
+      </div>
+
+      <div class="field-wrap">
+        <canvas id="fieldCanvas" aria-label="平行板电容器电场剖面示意图"></canvas>
+        <div class="field-overlay">
+          <span class="fo-item" id="foMode">接电源 · U 恒定</span>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div class="ro">
+          <span class="ro-k">电容 C</span>
+          <span class="ro-v mono" id="roC">—</span>
+          <span class="ro-sub mono" id="roCsub"></span>
+        </div>
+        <div class="ro">
+          <span class="ro-k">极板电荷 Q</span>
+          <span class="ro-v mono" id="roQ">—</span>
+          <span class="ro-sub mono" id="roQsub"></span>
+        </div>
+        <div class="ro">
+          <span class="ro-k">板间电压 U</span>
+          <span class="ro-v mono" id="roU">—</span>
+          <span class="ro-sub mono" id="roUsub"></span>
+        </div>
+        <div class="ro">
+          <span class="ro-k">场强 E</span>
+          <span class="ro-v mono" id="roE">—</span>
+          <span class="ro-sub mono" id="roEsub">E = U/d</span>
+        </div>
+        <div class="ro">
+          <span class="ro-k">面密度 σ</span>
+          <span class="ro-v mono" id="roSigma">—</span>
+          <span class="ro-sub mono">σ = Q/S</span>
+        </div>
+        <div class="ro">
+          <span class="ro-k">储能 W</span>
+          <span class="ro-v mono" id="roW">—</span>
+          <span class="ro-sub mono">W = ½CU²</span>
+        </div>
+      </div>
+
+      <div class="gauge-wrap">
+        <div class="gauge-label">
+          <span>安全裕度 · 击穿判定</span>
+          <span class="mono" id="breakdownText">—</span>
+        </div>
+        <div class="gauge"><div class="gauge-fill" id="gaugeFill"></div><div class="gauge-mark" id="gaugeMark"></div></div>
+        <div class="gauge-foot mono"><span>0</span><span id="ebLabel">击穿场强 E<sub>b</sub></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 曲线 ───────────────────────── -->
+<section class="wrap" id="curves">
+  <div class="section-head">
+    <h2><span class="num">02</span>关系曲线</h2>
+    <p>鼠标悬停可读数。两条曲线都只依赖 <span class="mono">C = ε₀ε_rS/d</span> 一个公式。</p>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card chart-card">
+      <div class="card-head">
+        <h3>C – d 双曲线关系</h3>
+        <span class="tag soft" id="cdTag">C / F · d / mm</span>
+      </div>
+      <canvas id="chartCd" class="chart" aria-label="电容随板间距离变化曲线"></canvas>
+      <p class="chart-note">
+        横轴为对数刻度，纵轴对数刻度 ⇒ 反比关系画成一条<strong>斜率 −1 的直线</strong>。
+        红点是你当前的工况。
+      </p>
+    </div>
+
+    <div class="card chart-card">
+      <div class="card-head">
+        <h3>灵敏度 |dC/dd| 随 d</h3>
+        <span class="tag soft">F·m⁻¹ · d / mm</span>
+      </div>
+      <canvas id="chartSens" class="chart" aria-label="电容对距离的灵敏度曲线"></canvas>
+      <p class="chart-note">
+        灵敏度 <span class="mono">|dC/dd| = C/d = ε₀ε_rS/d²</span>，按 <span class="mono">d<sup>−2</sup></span> 衰减。
+        这就是位移传感器要工作在<strong>小间隙</strong>的原因。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────── 应用：手术机器人 ───────────────────────── -->
+<section class="wrap" id="sensor">
+  <div class="section-head">
+    <h2><span class="num">03</span>应用：微创手术机器人的位移传感</h2>
+    <p>固定 S 与介质，让器械带动一块极板平移 <i>x</i>。间隙由 d₀ 变为 d₀−x，测电容变化即可反推位移。</p>
+  </div>
+
+  <div class="sensor-grid">
+    <div class="card panel-controls">
+      <div class="card-head"><h3>传感器设定</h3></div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <label for="sD0">初始间隙 <i>d</i><sub>0</sub></label>
+          <output class="mono" id="outD0">1.000 mm</output>
+        </div>
+        <input type="range" id="sD0" min="0.2" max="3" step="0.01" value="1">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <label for="sS">极板面积 <i>S</i></label>
+          <output class="mono" id="outSS">25.0 mm²</output>
+        </div>
+        <input type="range" id="sS" min="5" max="200" step="1" value="25">
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <label for="sMat">极板间介质</label>
+          <output class="mono" id="outSMat">ε<sub>r</sub> = 1.0</output>
+        </div>
+        <select id="sMat" aria-label="传感介质"></select>
+      </div>
+
+      <div class="ctrl-group highlight">
+        <div class="ctrl-label">
+          <label for="sX">器械位移 <i>x</i></label>
+          <output class="mono" id="outX">0.0 µm</output>
+        </div>
+        <input type="range" id="sX" min="0" max="100" step="0.5" value="0">
+        <div class="scale-marks"><span>0</span><span id="xMaxLabel">100 µm</span></div>
+        <p class="hint">拖动模拟医生操作时的微小推进 / 回撤。</p>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <label for="sRes">读数分辨率</label>
+          <output class="mono" id="outRes">1 fF</output>
+        </div>
+        <select id="sRes" aria-label="电容读数分辨率">
+          <option value="1e-16">0.1 fF</option>
+          <option value="1e-15" selected>1 fF</option>
+          <option value="1e-14">10 fF</option>
+          <option value="1e-13">100 fF</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label class="switch">
+          <input type="checkbox" id="sNoise" checked>
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span class="switch-text">叠加传感器噪声（模拟真实 ADC）</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card panel-sensor">
+      <div class="card-head">
+        <h3>测量 → 反演</h3>
+        <span class="tag soft" id="sensorStatus">就绪</span>
+      </div>
+
+      <div class="sensor-visual">
+        <canvas id="sensorCanvas" aria-label="电容位移传感器结构示意图"></canvas>
+      </div>
+
+      <div class="flow">
+        <div class="flow-step">
+          <span class="fs-k">真实位移</span>
+          <span class="fs-v mono" id="flTrue">—</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">
+          <span class="fs-k">测得电容 C</span>
+          <span class="fs-v mono" id="flC">—</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step">
+          <span class="fs-k">ΔC</span>
+          <span class="fs-v mono" id="flDC">—</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-step out">
+          <span class="fs-k">反演位移 x̂</span>
+          <span class="fs-v mono" id="flXhat">—</span>
+        </div>
+      </div>
+
+      <div class="sensor-metrics">
+        <div class="sm">
+          <span class="sm-k">反演误差</span>
+          <span class="sm-v mono" id="smErr">—</span>
+        </div>
+        <div class="sm">
+          <span class="sm-k">线性近似值</span>
+          <span class="sm-v mono" id="smLin">—</span>
+        </div>
+        <div class="sm">
+          <span class="sm-k">位移分辨率 Δx</span>
+          <span class="sm-v mono" id="smRes">—</span>
+        </div>
+        <div class="sm">
+          <span class="sm-k">灵敏度 (C₀/d₀)</span>
+          <span class="sm-v mono" id="smSens">—</span>
+        </div>
+        <div class="sm">
+          <span class="sm-k">初始电容 C₀</span>
+          <span class="sm-v mono" id="smC0">—</span>
+        </div>
+        <div class="sm">
+          <span class="sm-k">非线性误差上限</span>
+          <span class="sm-v mono" id="smNonlin">—</span>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <p class="fb-title">反演公式（由 ΔC 求 x）</p>
+        <p class="fb-line mono">C<sub>0</sub> = ε<sub>0</sub>ε<sub>r</sub>S / d<sub>0</sub></p>
+        <p class="fb-line mono">x̂ = d<sub>0</sub> · ΔC / (C<sub>0</sub> + ΔC)</p>
+        <p class="fb-line mono muted">线性近似 x ≈ d<sub>0</sub>·ΔC/C<sub>0</sub>（误差 ≈ x/d₀）</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card sensor-chart-card">
+    <div class="card-head">
+      <h3>ΔC–x 曲线与工作点</h3>
+      <span class="tag soft">ΔC / F · x / µm</span>
+    </div>
+    <canvas id="chartSensor" class="chart tall" aria-label="电容变化量随位移变化曲线"></canvas>
+  </div>
+</section>
+
+<!-- ───────────────────────── 作答 ───────────────────────── -->
+<section class="wrap" id="answers">
+  <div class="section-head">
+    <h2><span class="num">04</span>作业作答</h2>
+    <p>三问逐条回答，答案与本页交互逻辑一一对应。</p>
+  </div>
+
+  <div class="answers-grid">
+    <article class="card answer">
+      <span class="ans-num">(1)</span>
+      <h3>生成可交互的数字孪生平台</h3>
+      <p class="ans-text">已构建本页面：参数可调（S、d、ε<sub>r</sub>、U/Q 双模式），实时电场剖面渲染、六项物理量读数、两条关系曲线、传感器反演模块，并附击穿安全判定。</p>
+      <dl class="ans-kv">
+        <div><dt>网址</dt><dd class="mono" id="answerUrl">—</dd></div>
+        <div><dt>成果物</dt><dd>页面源码 + 交互录屏</dd></div>
+        <div><dt>技术</dt><dd>原生 HTML/CSS/JS · Canvas · 无外部依赖</dd></div>
+      </dl>
+    </article>
+
+    <article class="card answer">
+      <span class="ans-num">(2)</span>
+      <h3>改变板间距离 d，电容如何变化？</h3>
+      <p class="ans-text">
+        由 <span class="mono">C = ε₀ε_rS/d</span>，<strong>电容与板间距离成反比</strong>：
+        增大 d，C 减小；减小 d，C 增大。<em>d</em> 加倍则 C 减半，<em>d</em> 减半则 C 加倍。
+      </p>
+      <p class="ans-text">拖动实验台的 d 滑杆可当场验证；C–d 曲线是一条双曲线（双对数坐标下为斜率 −1 的直线）。</p>
+      <div class="mini-table">
+        <table>
+          <thead><tr><th>d 的变化</th><th>C 的变化</th><th>灵敏度 |dC/dd|</th></tr></thead>
+          <tbody>
+            <tr><td>增大 2 倍</td><td>变为 1/2</td><td>降为 1/4</td></tr>
+            <tr><td>减小到 1/2</td><td>变为 2 倍</td><td>升为 4 倍</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ans-note">补充：若恒压且 d 变大，E=U/d 变小、Q=CU 也变小；若恒荷且 d 变大，U=Q/C 变大而 E=σ/(ε₀ε_r) 保持不变。</p>
+    </article>
+
+    <article class="card answer wide">
+      <span class="ans-num">(3)</span>
+      <h3>代码中的核心物理公式</h3>
+      <div class="formula-cards">
+        <div class="fc primary">
+          <p class="fc-t">电容定义式</p>
+          <p class="fc-e mono">C = ε<sub>0</sub> ε<sub>r</sub> S / d</p>
+          <p class="fc-d">整个平台唯一的核心公式。physics.js 中 <span class="mono">capacitance()</span> 直接实现。</p>
+        </div>
+        <div class="fc">
+          <p class="fc-t">电荷 · 电压 · 电容</p>
+          <p class="fc-e mono">Q = C U</p>
+          <p class="fc-d">恒压模式由 C 求 Q；恒荷模式由 C 求 U。</p>
+        </div>
+        <div class="fc">
+          <p class="fc-t">匀强场强</p>
+          <p class="fc-e mono">E = U/d = σ/(ε<sub>0</sub>ε<sub>r</sub>)</p>
+          <p class="fc-d">两种算法在代码中互校，误差 &lt; 1e-9。</p>
+        </div>
+        <div class="fc">
+          <p class="fc-t">储能与能量密度</p>
+          <p class="fc-e mono">W = ½CU²　　u = ½ε<sub>0</sub>ε<sub>r</sub>E²</p>
+          <p class="fc-d">满足 W = u·S·d，用于自检。</p>
+        </div>
+        <div class="fc">
+          <p class="fc-t">位移传感反演</p>
+          <p class="fc-e mono">x̂ = d<sub>0</sub>ΔC/(C<sub>0</sub>+ΔC)</p>
+          <p class="fc-d">由 C(x)=ε₀ε_rS/(d₀−x) 反解得到，正是手术机器人测位移的依据。</p>
+        </div>
+      </div>
+      <p class="ans-note">源码位置：<span class="mono">js/physics.js</span>。全部公式均配单元测试（<span class="mono">tests/physics.test.js</span>，44 项断言）。</p>
+    </article>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>平行板电容器数字孪生平台 · 纯静态页面，可直接托管于 GitHub Pages</p>
+    <p class="muted small">物理模型：理想无限大平行板（忽略边缘效应）· 介质均匀充满极板之间</p>
+  </div>
+</footer>
+
+<script src="js/physics.js?v=20261202"></script>
+<script src="js/chart.js?v=20261202"></script>
+<script src="js/app.js?v=20261202"></script>
+</body>
+</html>
